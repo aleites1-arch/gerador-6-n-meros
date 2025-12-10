@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Gerador 6 Números (1-60) - PWA</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#2b8aef"/>
+  <style>
+    :root{--accent:#2b8aef;--bg:#f7fbff;--card:#ffffff}
+    body{font-family:Arial,Helvetica,sans-serif;background:var(--bg);margin:0;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px}
+    .app{max-width:420px;width:100%;background:var(--card);border-radius:12px;box-shadow:0 6px 20px rgba(20,30,40,0.08);padding:28px;text-align:center}
+    h1{margin:0 0 12px;font-size:20px}
+    p.lead{margin:0 0 20px;color:#444}
+    .numbers{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+    .ball{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;background:linear-gradient(180deg,var(--accent),#1166cc);color:#fff;box-shadow:0 4px 10px rgba(0,0,0,0.12)}
+    button{background:var(--accent);color:#fff;border:none;padding:12px 18px;border-radius:10px;font-size:16px;cursor:pointer;box-shadow:0 6px 14px rgba(43,138,239,0.18)}
+    .controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+    .small{font-size:13px;color:#666;margin-top:12px}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <img src="icons/icon-192.png" alt="logo" width="48" style="border-radius:10px;margin-bottom:12px">
+    <h1>Gerador de 6 Números (1 a 60)</h1>
+    <p class="lead">Toque em "Gerar" para receber 6 números aleatórios — sem repetição.</p>
+    <div class="controls">
+      <button id="gerar">Gerar</button>
+      <button id="copiar">Copiar</button>
+    </div>
+    <div class="numbers" id="numeros" aria-live="polite" style="min-height:72px"></div>
+    <div class="small">Offline: este app funciona mesmo sem conexão depois do primeiro carregamento.</div>
+  </div>
+
+<script>
+function gerarNumeros(){
+  const set = new Set();
+  while(set.size < 6){
+    const n = Math.floor(Math.random() * 60) + 1;
+    set.add(n);
+  }
+  const arr = Array.from(set).sort((a,b)=>a-b);
+  const container = document.getElementById('numeros');
+  container.innerHTML = '';
+  arr.forEach(n=>{
+    const el = document.createElement('div');
+    el.className = 'ball';
+    el.textContent = n;
+    container.appendChild(el);
+  });
+  return arr;
+}
+
+document.getElementById('gerar').addEventListener('click', ()=>{
+  const arr = gerarNumeros();
+  // save last in localStorage
+  localStorage.setItem('ultimo', JSON.stringify(arr));
+});
+
+document.getElementById('copiar').addEventListener('click', ()=>{
+  const container = document.getElementById('numeros');
+  if(!container.innerText.trim()){ alert('Gere os números primeiro.'); return; }
+  navigator.clipboard.writeText(container.innerText.replace(/\s+/g,' ')).then(()=>{
+    alert('Números copiados para a área de transferência!');
+  }, ()=>{
+    alert('Não foi possível copiar automaticamente. Selecione e copie manualmente.');
+  });
+});
+
+// restore last generated numbers on load
+window.addEventListener('load', ()=>{
+  try{
+    const last = JSON.parse(localStorage.getItem('ultimo'));
+    if(Array.isArray(last)) {
+      const container = document.getElementById('numeros');
+      container.innerHTML = '';
+      last.forEach(n=>{
+        const el = document.createElement('div');
+        el.className = 'ball';
+        el.textContent = n;
+        container.appendChild(el);
+      });
+    }
+  } catch(e){}
+});
+
+// Register service worker
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').then(()=>{
+    // console.log('SW registrado');
+  }).catch(()=>{
+    // console.log('Falha ao registrar SW');
+  });
+}
+</script>
+</body>
+</html>
